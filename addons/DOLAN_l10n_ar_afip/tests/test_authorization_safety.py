@@ -828,7 +828,7 @@ class TestAuthorizationSafety(AccountTestInvoicingCommon):
             ['1', '4'],
         )
         sent = ET.fromstring(request.call_args.args[0].data)
-        body_operation = next(node for node in sent.iter() if node.tag.split('}')[-1] == 'FEParamGetCondicionFrenteIvaReceptor')
+        body_operation = next(node for node in sent.iter() if node.tag.split('}')[-1] == 'FEParamGetCondicionIvaReceptor')
         self.assertEqual(body_operation.findtext('{*}ClaseCmp'), 'A')
         self.assertEqual(body_operation.findtext('{*}Auth/{*}Cuit'), '30712345671')
         self.assertIn('FEParamGetCondicionIvaReceptor', request.call_args.args[0].headers['Soapaction'])
