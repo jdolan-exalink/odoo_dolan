@@ -116,6 +116,8 @@
                       invisible="move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund')">
                     <group>
                         <group string="Autorización Electrónica ARCA/AFIP">
+                            <field name="invoice_date" string="Fecha fiscal que se envía a ARCA" readonly="1"
+                                   invisible="move_type not in ('out_invoice', 'out_refund')"/>
                             <field name="l10n_ar_afip_auth_mode"/>
                             <field name="l10n_ar_afip_auth_code"/>
                             <field name="l10n_ar_afip_auth_code_due"/>

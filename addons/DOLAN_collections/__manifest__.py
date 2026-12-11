@@ -2,7 +2,7 @@
 # Part of DOLAN Suite for Odoo 20 CE. See LICENSE file for full copyright and licensing details.
 {
     'name': 'DOLAN - Cobranza Digital',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Accounting',
     'summary': 'Link de pago Mercado Pago con QR en la factura, débito automático por CBU y recordatorios de deuda por WhatsApp',
     'description': """

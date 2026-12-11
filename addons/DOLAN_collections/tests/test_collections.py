@@ -49,6 +49,20 @@ class TestDolanCollections(AccountTestInvoicingCommon):
         self.company.dolan_payment_qr_on_invoice = False
         self.assertFalse(invoice.dolan_payment_qr_uri())
 
+    def test_disabled_payment_links(self):
+        self.assertEqual(self.company.dolan_payment_link_mode, 'none')
+        invoice = self._invoice()
+        self.assertFalse(invoice.dolan_payment_url)
+        invoice.dolan_payment_url = 'http://localhost:8069/my/invoices/test'
+        self.assertFalse(invoice.dolan_get_payment_url())
+        self.assertFalse(invoice.dolan_payment_qr_uri())
+        with patch.object(type(self.partner_a), '_dolan_overdue_invoices', return_value=invoice):
+            self.assertNotIn(invoice.dolan_payment_url, self.partner_a._dolan_whatsapp_reminder_text())
+        with self.assertRaises(UserError):
+            invoice.action_dolan_payment_link()
+        html = self.env['ir.actions.report']._render_qweb_html('account.report_invoice', invoice.ids)[0]
+        self.assertNotIn(b'id="dolan_payment_qr"', html)
+
     def test_02_mercadopago_preference_and_webhook(self):
         self.company.write({
             'dolan_payment_link_mode': 'mercadopago',

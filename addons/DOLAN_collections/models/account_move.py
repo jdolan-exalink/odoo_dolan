@@ -32,12 +32,13 @@ class AccountMove(models.Model):
 
     dolan_payment_url = fields.Char('Link de pago', copy=False, readonly=True)
     dolan_mp_preference_id = fields.Char('Preferencia Mercado Pago', copy=False, readonly=True)
+    dolan_payment_link_mode = fields.Selection(related='company_id.dolan_payment_link_mode')
 
     def _dolan_can_have_link(self):
         self.ensure_one()
         return (self.move_type == 'out_invoice' and self.state == 'posted'
                 and self.payment_state in ('not_paid', 'partial')
-                and self.company_id.dolan_payment_link_mode != 'none')
+                and self.dolan_payment_link_mode in ('portal', 'mercadopago'))
 
     # ------------------------------------------------------------------
     # Mercado Pago
@@ -124,9 +125,11 @@ class AccountMove(models.Model):
     # ------------------------------------------------------------------
     def action_dolan_payment_link(self):
         for move in self:
+            if move.dolan_payment_link_mode not in ('portal', 'mercadopago'):
+                raise UserError(_('El link de pago está desactivado para esta compañía.'))
             if not move._dolan_can_have_link():
                 raise UserError(_('Sólo las facturas de cliente publicadas e impagas tienen link de pago.'))
-            mode = move.company_id.dolan_payment_link_mode
+            mode = move.dolan_payment_link_mode
             if mode == 'mercadopago':
                 preference, url = move._dolan_mp_create_preference()
                 move.write({'dolan_payment_url': url, 'dolan_mp_preference_id': preference})

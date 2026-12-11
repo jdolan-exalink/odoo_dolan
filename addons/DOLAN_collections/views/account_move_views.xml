@@ -7,10 +7,11 @@
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
                 <button name="action_dolan_payment_link" type="object" string="Generar link de pago"
-                        invisible="move_type != 'out_invoice' or state != 'posted' or payment_state not in ('not_paid', 'partial') or dolan_payment_url"/>
+                        invisible="dolan_payment_link_mode not in ('portal', 'mercadopago') or move_type != 'out_invoice' or state != 'posted' or payment_state not in ('not_paid', 'partial') or dolan_payment_url"/>
             </xpath>
             <xpath expr="//field[@name='payment_reference']" position="after">
-                <field name="dolan_payment_url" widget="url" invisible="not dolan_payment_url"/>
+                <field name="dolan_payment_link_mode" invisible="1"/>
+                <field name="dolan_payment_url" widget="url" invisible="dolan_payment_link_mode not in ('portal', 'mercadopago') or not dolan_payment_url"/>
             </xpath>
         </field>
     </record>
