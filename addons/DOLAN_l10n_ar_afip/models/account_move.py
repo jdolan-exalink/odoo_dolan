@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .account_journal import DOLAN_POS_SYSTEM_WS
 from .afipws_connection import AFIP_WS_URLS, ArcaUnavailableError
 
 _logger = logging.getLogger(__name__)
@@ -771,6 +772,42 @@ class AccountMove(models.Model):
             ET.SubElement(detail, f'{{{wsfe_ns}}}CbteFchHsGen').text = generated_at.strftime('%Y%m%d%H%M%S')
 
         return ET.tostring(envelope, encoding='utf-8', xml_declaration=True).decode('utf-8')
+
+    def _l10n_ar_missing_electronic_authorization(self):
+        return (self - self._l10n_ar_authorized_documents()).filtered(lambda move: (
+            move.country_code == 'AR'
+            and move.state == 'posted'
+            and move.move_type in ('out_invoice', 'out_refund')
+            and move.l10n_latam_document_type_id
+            and not move.l10n_ar_afip_auth_code
+            and (
+                move.journal_id.l10n_ar_afip_ws
+                or move.journal_id.l10n_ar_afip_pos_system in DOLAN_POS_SYSTEM_WS
+                or move.journal_id.l10n_ar_afip_pos_system in (
+                    'RLI_RLM', 'RAW_MAW', 'BFERCEL', 'FEERCELP', 'FEERCEL', 'CPERCEL',
+                )
+            )
+        ))
+
+    def _l10n_ar_check_payment_authorization(self):
+        pending = self._l10n_ar_missing_electronic_authorization()
+        if pending:
+            raise UserError(_(
+                'Obtené el CAE o CAEA antes de registrar o conciliar el pago de %(invoices)s.',
+                invoices=', '.join(pending.mapped('display_name')),
+            ))
+
+    def action_register_payment(self):
+        self._l10n_ar_check_payment_authorization()
+        return super().action_register_payment()
+
+    def _has_to_be_paid(self):
+        return not self._l10n_ar_missing_electronic_authorization() and super()._has_to_be_paid()
+
+    def _get_online_payment_error(self):
+        if self._l10n_ar_missing_electronic_authorization():
+            return _('El pago está bloqueado hasta que el comprobante tenga CAE o CAEA.')
+        return super()._get_online_payment_error()
 
     def _l10n_ar_check_wsfe_product_invoice_date(self):
         self.ensure_one()

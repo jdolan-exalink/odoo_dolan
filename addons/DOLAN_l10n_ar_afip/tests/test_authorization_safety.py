@@ -319,6 +319,27 @@ class TestAuthorizationSafety(AccountTestInvoicingCommon):
     def test_wsfe_builder_serializes_linked_b_debit_note(self):
         self._assert_wsfe_builder_serializes_linked_note('debit', 'B', '7', '6')
 
+    def test_authorized_invoice_locks_fiscal_fields_and_lines(self):
+        invoice, _connection = self._posted_wsfe_invoice(document_letter='C', include_tax=False)
+        invoice.l10n_ar_afip_auth_code = '12345678901234'
+        invoice.invalidate_recordset(['show_reset_to_draft_button'])
+        self.assertFalse(invoice.show_reset_to_draft_button)
+        line = invoice.invoice_line_ids
+
+        for change in (
+            lambda: invoice.write({'invoice_date': fields.Date.subtract(invoice.invoice_date, days=1)}),
+            lambda: invoice.write({'l10n_ar_afip_auth_code': False}),
+            lambda: line.write({'price_unit': line.price_unit + 100}),
+            lambda: line.write({'quantity': line.quantity + 1}),
+            line.unlink,
+            invoice.button_draft,
+            invoice.unlink,
+        ):
+            with self.assertRaisesRegex(UserError, 'datos fiscales'):
+                change()
+
+        self.assertTrue(invoice.message_post(body='Seguimiento administrativo de la factura'))
+
     def test_wsfe_builder_serializes_c_invoice_without_disclosing_vat(self):
         invoice, connection = self._posted_wsfe_invoice(document_letter='C', vat_group_code='3', vat_rate=0)
         conditions = ET.fromstring('''<ResultGet>
@@ -828,7 +849,8 @@ class TestAuthorizationSafety(AccountTestInvoicingCommon):
             ['1', '4'],
         )
         sent = ET.fromstring(request.call_args.args[0].data)
-        body_operation = next(node for node in sent.iter() if node.tag.split('}')[-1] == 'FEParamGetCondicionFrenteIvaReceptor')
+        body_operation = sent.find('{*}Body/{*}FEParamGetCondicionFrenteIvaReceptor')
+        self.assertIsNotNone(body_operation)
         self.assertEqual(body_operation.findtext('{*}ClaseCmp'), 'A')
         self.assertEqual(body_operation.findtext('{*}Auth/{*}Cuit'), '30712345671')
         self.assertIn('FEParamGetCondicionIvaReceptor', request.call_args.args[0].headers['Soapaction'])

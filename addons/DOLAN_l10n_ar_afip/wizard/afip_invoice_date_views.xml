@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_l10n_ar_afip_invoice_date_form" model="ir.ui.view">
+        <field name="name">l10n_ar.afip.invoice.date.form</field>
+        <field name="model">l10n_ar.afip.invoice.date</field>
+        <field name="arch" type="xml">
+            <form string="Corregir fecha fiscal">
+                <group>
+                    <field name="move_id" options="{'no_open': True}"/>
+                    <field name="current_date"/>
+                    <field name="invoice_date"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Guardar fecha" class="btn-primary"/>
+                    <button string="Cancelar" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_l10n_ar_afip_invoice_date" model="ir.actions.act_window">
+        <field name="name">Corregir fecha fiscal</field>
+        <field name="res_model">l10n_ar.afip.invoice.date</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_l10n_ar_afip_invoice_date_form"/>
+        <field name="target">new</field>
+    </record>
+</odoo>
