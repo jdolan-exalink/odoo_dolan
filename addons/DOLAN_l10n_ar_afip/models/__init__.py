@@ -7,6 +7,8 @@ from . import res_company
 from . import res_config_settings
 from . import account_journal
 from . import account_move
+from . import fiscal_document_guard
+from . import authorized_invoice_lock
 from . import account_move_export
 from . import res_partner
 from . import iibb_padron
