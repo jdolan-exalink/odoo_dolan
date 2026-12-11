@@ -10,7 +10,7 @@ class ResCompany(models.Model):
         ('none', 'Sin link de pago'),
         ('portal', 'Portal de Odoo (medios de pago configurados)'),
         ('mercadopago', 'Mercado Pago Checkout'),
-    ], string='Link de pago en facturas', default='portal')
+    ], string='Link de pago en facturas', default='none', required=True)
     dolan_mp_access_token = fields.Char('Access token de Mercado Pago', groups='base.group_system')
     dolan_mp_journal_id = fields.Many2one(
         'account.journal', string='Diario de cobros Mercado Pago', domain="[('type', 'in', ('bank', 'cash'))]")
