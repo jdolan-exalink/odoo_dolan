@@ -848,11 +848,15 @@ class TestAuthorizationSafety(AccountTestInvoicingCommon):
             [node.findtext('{*}Id') for node in result.iter() if node.tag.split('}')[-1] == 'CondicionIvaReceptor'],
             ['1', '4'],
         )
-        sent = ET.fromstring(request.call_args.args[0].data)
+        soap_requests = [
+            call.args[0] for call in request.call_args_list
+            if call.args and 'FEParamGetCondicionIvaReceptor' in getattr(call.args[0], 'headers', {}).get('Soapaction', '')
+        ]
+        self.assertEqual(len(soap_requests), 1)
+        sent = ET.fromstring(soap_requests[0].data)
         body_operation = next(node for node in sent.iter() if node.tag.split('}')[-1] == 'FEParamGetCondicionIvaReceptor')
         self.assertEqual(body_operation.findtext('{*}ClaseCmp'), 'A')
         self.assertEqual(body_operation.findtext('{*}Auth/{*}Cuit'), '30712345671')
-        self.assertIn('FEParamGetCondicionIvaReceptor', request.call_args.args[0].headers['Soapaction'])
 
         invalid_responses = (
             b'<Envelope><FEParamGetCondicionIvaReceptorResult><ResultGet/></FEParamGetCondicionIvaReceptorResult></Envelope>',
