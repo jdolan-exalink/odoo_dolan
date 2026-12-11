@@ -772,6 +772,30 @@ class AccountMove(models.Model):
 
         return ET.tostring(envelope, encoding='utf-8', xml_declaration=True).decode('utf-8')
 
+    def _l10n_ar_check_wsfe_product_invoice_date(self):
+        self.ensure_one()
+        # MiPyME FCE and services have their own date rules.
+        if self.l10n_ar_afip_concept != '1' or self.l10n_latam_document_type_id.code not in (
+            '1', '2', '3', '6', '7', '8', '11', '12', '13', '51', '52', '53',
+        ):
+            return
+        if not self.invoice_date:
+            raise UserError(_('Complete la Fecha de factura antes de solicitar el CAE.'))
+        today = fields.Date.context_today(self.with_context(tz='America/Argentina/Buenos_Aires'))
+        first_date = fields.Date.subtract(today, days=5)
+        last_date = min(fields.Date.add(today, days=5), fields.Date.end_of(today, 'month'))
+        if not first_date <= self.invoice_date <= last_date:
+            raise UserError(_(
+                'El comprobante %(document)s tiene Fecha de factura %(invoice_date)s. '
+                'Para solicitar el CAE de productos hoy, la Fecha de factura debe estar entre '
+                '%(first_date)s y %(last_date)s. Corrija la Fecha de factura en borrador, guarde '
+                'y vuelva a confirmar el comprobante antes de solicitar el CAE.',
+                document=self.l10n_latam_document_number or self.display_name,
+                invoice_date=self.invoice_date.strftime('%d/%m/%Y'),
+                first_date=first_date.strftime('%d/%m/%Y'),
+                last_date=last_date.strftime('%d/%m/%Y'),
+            ))
+
     def action_l10n_ar_request_cae(self):
         """Request real WSFE authorization. Mocks belong exclusively in tests."""
         for move in self:
@@ -790,6 +814,8 @@ class AccountMove(models.Model):
             afip_ws = move.journal_id.l10n_ar_afip_ws or 'wsfe'
             if afip_ws not in ('wsfe', 'wsfex', 'wsmtxca'):
                 raise UserError(_('El servicio seleccionado todavía no tiene un emisor implementado y validado.'))
+            if afip_ws == 'wsfe':
+                move._l10n_ar_check_wsfe_product_invoice_date()
             conn = self.env['l10n_ar.afipws.connection'].get_active_connection(move.company_id, afip_ws)
             if conn.is_simulated:
                 raise UserError(_('Un ticket simulado no puede autorizar un comprobante fiscal.'))
@@ -832,7 +858,13 @@ class AccountMove(models.Model):
                 if values.get('Resultado') != 'A' or not cae.isdigit() or len(cae) != 14 or len(due) != 8:
                     errors = self._l10n_ar_wsfe_response_messages(root)
                     suffix = (' ' + '; '.join(errors)) if errors else ''
-                    raise UserError(_('ARCA no autorizó el comprobante. No se generó ningún CAE local.%s') % suffix)
+                    raise UserError(_(
+                        'ARCA no autorizó el comprobante %(document)s con fecha fiscal %(invoice_date)s. '
+                        'No se generó ningún CAE local.%(details)s',
+                        document=move.l10n_latam_document_number,
+                        invoice_date=move.invoice_date.strftime('%d/%m/%Y'),
+                        details=suffix,
+                    ))
                 due_date = fields.Date.to_date(f'{due[:4]}-{due[4:6]}-{due[6:8]}')
             except UserError:
                 raise
