@@ -4,7 +4,7 @@
 
 {
     'name': 'DOLAN - Facturación Electrónica ARCA/AFIP, Padrón, QR y Libro IVA',
-    'version': '20.0.1.45.0',
+    'version': '20.0.1.48.0',
     'category': 'Accounting/Localizations/EDI',
     'summary': 'Integración ARCA en desarrollo; Libro IVA limitado a casos validados localmente',
     'description': """
@@ -50,6 +50,7 @@ Características principales:
     'depends': [
         'web',
         'account',
+        'account_payment',
         'account_debit_note',
         'l10n_ar',
         'l10n_latam_invoice_document',
@@ -60,6 +61,7 @@ Características principales:
     'data': [
         'security/ir.access.csv',
         'views/afipws_connection_views.xml',
+        'wizard/afip_invoice_date_views.xml',
         'views/account_move_views.xml',
         'views/res_partner_views.xml',
         'views/res_config_settings_views.xml',
