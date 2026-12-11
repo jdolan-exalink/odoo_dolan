@@ -99,6 +99,12 @@
                        decoration-muted="l10n_ar_afip_display_status == 'cancel'"/>
             </xpath>
             <xpath expr="//header" position="inside">
+                <button name="%(action_l10n_ar_afip_invoice_date)d"
+                        type="action"
+                        string="Corregir fecha fiscal"
+                        groups="account.group_account_invoice"
+                        context="{'default_move_id': id}"
+                        invisible="l10n_ar_afip_display_status != 'draft' or l10n_ar_afip_auth_code or l10n_ar_caea_id"/>
                 <button name="action_l10n_ar_request_cae"
                         type="object"
                         string="Solicitar CAE (ARCA/AFIP)"
@@ -116,7 +122,7 @@
                       invisible="move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund')">
                     <group>
                         <group string="Autorización Electrónica ARCA/AFIP">
-                            <field name="invoice_date" string="Fecha fiscal que se envía a ARCA" readonly="1"
+                            <field name="l10n_ar_invoice_date_display" string="Fecha fiscal que se envía a ARCA" readonly="1"
                                    invisible="move_type not in ('out_invoice', 'out_refund')"/>
                             <field name="l10n_ar_afip_auth_mode"/>
                             <field name="l10n_ar_afip_auth_code"/>
