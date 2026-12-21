@@ -6,7 +6,7 @@ import logging
 import unicodedata
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -44,6 +44,48 @@ class ResPartner(models.Model):
         readonly=True,
         copy=False,
     )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        ctx = self.env.context
+        if (ctx.get('res_partner_search_mode') == 'customer' or ctx.get('default_customer_rank')) and vals_list:
+            fields_to_check = [
+                'name', 'type', 'parent_id', 'country_id', 'vat',
+                'l10n_latam_identification_type_id', 'l10n_ar_afip_responsibility_type_id',
+            ]
+            defaults = self.default_get(fields_to_check)
+            argentina = self.env.ref('base.ar')
+            for vals in vals_list:
+                data = {**defaults, **vals}
+                if data.get('parent_id') or data.get('type', 'contact') != 'contact':
+                    continue
+                country = data.get('country_id') or self.env.company.country_id.id
+                if country == argentina.id:
+                    self._dolan_check_customer_data(data)
+        return super().create(vals_list)
+
+    @api.model
+    def _dolan_check_customer_data(self, data):
+        missing = []
+        if not (data.get('name') or '').strip():
+            missing.append(_('Nombre o razón social'))
+        responsibility = data.get('l10n_ar_afip_responsibility_type_id')
+        if not responsibility:
+            missing.append(_('Tipo de responsabilidad AFIP'))
+        document = data.get('l10n_latam_identification_type_id')
+        is_cuit = document == self.env.ref('l10n_ar.it_cuit').id
+        if not document:
+            missing.append(_('Tipo de identificación'))
+        vat = (data.get('vat') or '').strip()
+        if not vat:
+            missing.append(_('CUIT') if is_cuit else _('CUIT o número de documento'))
+        elif is_cuit:
+            digits = vat.replace('-', '').replace(' ', '')
+            if not digits.isascii() or not self._l10n_ar_validate_cuit_checksum(digits):
+                missing.append(_('CUIT válido de 11 dígitos'))
+        if missing:
+            raise ValidationError(_('Para crear el cliente, complete o corrija estos datos:') +
+                                  '\n• ' + '\n• '.join(missing))
 
     def _l10n_ar_validate_cuit_checksum(self, cuit):
         """Valida el dígito verificador módulo 11 de una CUIT/CUIL argentina de 11 dígitos."""
