@@ -11,10 +11,10 @@ class TestCustomerCreation(TransactionCase):
                 'country_id': self.env.ref('base.ar').id,
                 'name': 'Cliente incompleto',
                 'l10n_ar_afip_responsibility_type_id': False,
-                'l10n_latam_identification_type_id': False,
+                'additional_identifiers': {},
                 'vat': False,
             })
-        for label in ('responsabilidad', 'identificación', 'CUIT'):
+        for label in ('responsabilidad', 'CUIT'):
             self.assertIn(label, str(error.exception))
 
     def test_customer_cuit(self):
@@ -23,12 +23,10 @@ class TestCustomerCreation(TransactionCase):
             'l10n_ar_afip_responsibility_type_id': self.env['l10n_ar.afip.responsibility.type'].search(
                 [('code', '=', '1')], limit=1
             ).id,
-            'l10n_latam_identification_type_id': self.env['l10n_latam.identification.type'].search(
-                [('l10n_ar_afip_code', '=', '80')], limit=1
-            ).id,
             'vat': '20-12345678-6',
         }
         check = self.env['res.partner']._dolan_check_customer_data
         check(data)
+        check(dict(data, vat=False, additional_identifiers={"AR_DNI": "12345678"}))
         with self.assertRaisesRegex(ValidationError, 'CUIT'):
             check(dict(data, vat='20-12345678-7'))

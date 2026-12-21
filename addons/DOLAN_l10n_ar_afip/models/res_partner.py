@@ -51,7 +51,7 @@ class ResPartner(models.Model):
         if (ctx.get('res_partner_search_mode') == 'customer' or ctx.get('default_customer_rank')) and vals_list:
             fields_to_check = [
                 'name', 'type', 'parent_id', 'country_id', 'vat',
-                'l10n_latam_identification_type_id', 'l10n_ar_afip_responsibility_type_id',
+                'additional_identifiers', 'l10n_ar_afip_responsibility_type_id',
             ]
             defaults = self.default_get(fields_to_check)
             argentina = self.env.ref('base.ar')
@@ -72,15 +72,15 @@ class ResPartner(models.Model):
         responsibility = data.get('l10n_ar_afip_responsibility_type_id')
         if not responsibility:
             missing.append(_('Tipo de responsabilidad AFIP'))
-        document = data.get('l10n_latam_identification_type_id')
-        document_type = self.env['l10n_latam.identification.type'].browse(document)
-        is_cuit = document and str(document_type.l10n_ar_afip_code) == '80'
-        if not document:
-            missing.append(_('Tipo de identificación'))
         vat = (data.get('vat') or '').strip()
-        if not vat:
-            missing.append(_('CUIT') if is_cuit else _('CUIT o número de documento'))
-        elif is_cuit:
+        identifiers = data.get('additional_identifiers') or {}
+        has_document = any(
+            str(identifiers.get(key) or '').strip()
+            for key in ('AR_DNI', 'AR_CUIL', 'AR_CDI', 'AR_CI', 'AR_LE', 'AR_LC', 'PASSPORT')
+        )
+        if not vat and not has_document:
+            missing.append(_('CUIT o número de documento'))
+        elif vat:
             digits = vat.replace('-', '').replace(' ', '')
             if not digits.isascii() or not self._l10n_ar_validate_cuit_checksum(digits):
                 missing.append(_('CUIT válido de 11 dígitos'))
