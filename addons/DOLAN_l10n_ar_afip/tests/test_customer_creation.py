@@ -23,7 +23,9 @@ class TestCustomerCreation(TransactionCase):
             'l10n_ar_afip_responsibility_type_id': self.env['l10n_ar.afip.responsibility.type'].search(
                 [('code', '=', '1')], limit=1
             ).id,
-            'l10n_latam_identification_type_id': self.env.ref('l10n_ar.it_cuit').id,
+            'l10n_latam_identification_type_id': self.env['l10n_latam.identification.type'].search(
+                [('l10n_ar_afip_code', '=', '80')], limit=1
+            ).id,
             'vat': '20-12345678-6',
         }
         check = self.env['res.partner']._dolan_check_customer_data

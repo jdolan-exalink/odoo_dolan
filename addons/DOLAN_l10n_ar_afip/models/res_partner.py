@@ -73,7 +73,8 @@ class ResPartner(models.Model):
         if not responsibility:
             missing.append(_('Tipo de responsabilidad AFIP'))
         document = data.get('l10n_latam_identification_type_id')
-        is_cuit = document == self.env.ref('l10n_ar.it_cuit').id
+        document_type = self.env['l10n_latam.identification.type'].browse(document)
+        is_cuit = document and str(document_type.l10n_ar_afip_code) == '80'
         if not document:
             missing.append(_('Tipo de identificación'))
         vat = (data.get('vat') or '').strip()
